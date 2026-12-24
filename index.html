@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7a1f12">
+<title>EGV Order Labels</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<style id="page-style"></style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img src="icons/icon-192.png" alt="" width="36" height="36">
+    <div><b id="brand-name">Erode Ganapathy Vilas</b><span>Order labels &middot; <span id="sync">Sheet: not connected</span></span></div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="new" aria-selected="true">New orders</button>
+    <button role="tab" data-tab="history">History</button>
+    <button role="tab" data-tab="settings">Settings</button>
+  </nav>
+</header>
+
+<main>
+  <!-- NEW ORDERS -->
+  <section id="tab-new" class="tab">
+    <div class="paste">
+      <label for="input">Paste orders (one or many), or share them here from WhatsApp</label>
+      <textarea id="input" rows="5" placeholder="Long-press the order in WhatsApp → Copy → paste here"></textarea>
+      <div class="row">
+        <button id="btn-read" class="primary">Read orders</button>
+        <button id="btn-paste">Paste</button>
+        <button id="btn-clear">Clear</button>
+        <span class="grow"></span>
+        <button id="btn-demo" class="link">Try demo orders</button>
+      </div>
+    </div>
+
+    <div id="summary" class="summary" hidden></div>
+    <div id="notice" class="notice" hidden></div>
+    <div id="groups"></div>
+    <p id="empty" class="empty">No orders yet. Paste or share an order to see its label.</p>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="tab-history" class="tab" hidden>
+    <div class="row wrap">
+      <input id="h-search" type="search" placeholder="Search order no, phone, name, train, coach">
+      <select id="h-day"></select>
+      <button id="btn-export">Export to Excel (CSV)</button>
+    </div>
+    <div id="h-stats" class="stats"></div>
+    <div class="scroll"><table class="htable stack">
+      <thead><tr><th>Printed</th><th>App</th><th>Order no</th><th>Train</th><th>Coach/Seat</th><th>Items</th><th class="num">Amount</th><th>Payment</th><th>Customer</th><th></th></tr></thead>
+      <tbody id="h-rows"></tbody>
+    </table></div>
+    <p id="h-empty" class="empty" hidden>No printed orders for this day.</p>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="tab" hidden>
+    <form id="settings" class="form">
+      <label>Restaurant name on label<input name="restaurant" required></label>
+      <label>Label size
+        <select name="size">
+          <option value="50x75">Sticker label 50 × 75 mm</option>
+          <option value="75x100">Sticker label 75 × 100 mm</option>
+          <option value="58roll">Receipt roll 58 mm</option>
+          <option value="80roll">Receipt roll 80 mm</option>
+        </select>
+      </label>
+      <label>Copies per order
+        <select name="copies"><option value="1">1</option><option value="2">2</option></select>
+      </label>
+      <label>Keep printed orders for (days)<input name="keepDays" type="number" min="10" max="90"></label>
+      <label class="check"><input name="showPhone" type="checkbox"> Print customer phone on label</label>
+      <h3>Google Sheet backup</h3>
+      <label>Web app URL (from Apps Script → Deploy)<input name="sheetUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label>
+      <label>Secret key (same as SECRET in the script)<input name="sheetSecret" type="password" autocomplete="off"></label>
+      <div class="row wrap"><button type="button" id="btn-sheet-test">Test connection</button><button type="button" id="btn-sheet-upload">Send past orders to Sheet</button></div>
+      <p id="sheet-msg" class="muted" aria-live="polite"></p>
+      <div class="row"><button class="primary" type="submit">Save settings</button><button type="button" id="btn-test">Test print</button></div>
+      <p id="settings-msg" class="muted" aria-live="polite"></p>
+    </form>
+    <div class="help">
+      <h3>Printing</h3>
+      <p>Install <b>RawBT</b> from the Play Store, pair the Bluetooth printer in RawBT, and turn on RawBT as a print service in Android settings. When you tap Print, choose RawBT as the printer. Before the printer arrives, choose "Save as PDF" to check the labels.</p>
+      <h3>Sharing from WhatsApp</h3>
+      <p>Open this page in Chrome and tap ⋮ → <b>Add to Home screen</b> (Install). After that, long-press an order in WhatsApp → Share → <b>EGV Labels</b>.</p>
+      <p class="muted">Printed orders are saved on this tablet and, once connected, in the Google Sheet. If the internet is off, they wait and are sent automatically later.</p>
+    </div>
+  </section>
+</main>
+
+<!-- Edit dialog -->
+<dialog id="edit">
+  <form method="dialog" id="edit-form" class="form">
+    <h3>Edit order</h3>
+    <div class="grid2">
+      <label>Order no<input name="orderId"></label>
+      <label>App<input name="source"></label>
+      <label>Coach<input name="coach"></label>
+      <label>Seat<input name="seat"></label>
+      <label>Train no<input name="trainNo"></label>
+      <label>Train name<input name="trainName"></label>
+      <label>Date (dd-mm-yyyy)<input name="date" placeholder="24-12-2026"></label>
+      <label>Time<input name="time"></label>
+      <label>Order total (Rs)<input name="total" inputmode="numeric"></label>
+      <label>Amount to collect (Rs)<input name="collect" inputmode="numeric"></label>
+      <label>Customer name<input name="name"></label>
+      <label>Phone<input name="phone" inputmode="tel"></label>
+    </div>
+    <label>Items (one per line: quantity x item)<textarea name="items" rows="4"></textarea></label>
+    <label>Note<input name="note"></label>
+    <div class="row"><button value="save" class="primary">Save</button><button value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+
+<div id="print-area" aria-hidden="true"></div>
+
+<script src="parsers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
