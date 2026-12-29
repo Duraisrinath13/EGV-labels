@@ -134,21 +134,36 @@ function readInput(text) {
   render(msg.join(' '));
 }
 
+// ---------- small UI helpers ----------
+let toastT;
+function toast(msg, ms = 3500) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms);
+}
+function ask(title, msg, ok = 'Yes') {
+  return new Promise(res => {
+    const d = $('#ask');
+    $('#ask-title').textContent = title; $('#ask-msg').textContent = msg; $('#ask-ok').textContent = ok;
+    d.returnValue = '';
+    d.addEventListener('close', () => res(d.returnValue === 'yes'), { once: true });
+    d.showModal();
+  });
+}
+
 function render(notice) {
-  $('#notice').hidden = !notice; $('#notice').textContent = notice || '';
+  if (notice) toast(notice, 5000);
   $('#empty').hidden = orders.length > 0;
   const sum = $('#summary');
   sum.hidden = !orders.length;
   if (orders.length) {
     const cod = orders.filter(o => o.collect > 0);
     const dups = orders.filter(prevPrint).length;
-    sum.innerHTML = `<div><span class="fig">${orders.length}</span><small>orders</small></div>
-      <div><span class="fig">${cod.length}</span><small>cash on delivery</small></div>
-      <div><span class="fig">${esc(rs(cod.reduce((a, o) => a + o.collect, 0)))}</span><small>to collect</small></div>
-      ${dups ? `<div><span class="fig" style="color:var(--warn)">${dups}</span><small>printed before</small></div>` : ''}
+    sum.innerHTML = `<div class="tile"><b>${orders.length}</b><span>parcels</span></div>
+      <div class="tile cash"><b>${esc(rs(cod.reduce((a, o) => a + o.collect, 0)))}</b><span>cash to collect (${cod.length})</span></div>
+      ${dups ? `<div class="tile warn"><b>${dups}</b><span>printed before</span></div>` : ''}
       <span class="grow"></span>
-      <button class="primary" data-act="print-all">Print all (${orders.length})</button>
-      <button data-act="clear-list">Clear list</button>`;
+      <button class="ghost" data-act="clear-list">Clear list</button>
+      <button class="primary big" data-act="print-all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print all ${orders.length}</button>`;
   }
   // Group by train + time, earliest first.
   const sorted = [...orders].sort((a, b) => a.when - b.when || String(a.trainNo).localeCompare(b.trainNo));
@@ -160,8 +175,8 @@ function render(notice) {
   }
   $('#groups').innerHTML = groups.map(g => {
     const col = g.list.reduce((a, o) => a + (o.collect || 0), 0);
-    return `<div class="group"><div class="ghead"><b>${esc(g.trainNo || 'Train ?')} ${esc(g.trainName)}</b>
-      <span>${esc(g.date)} &middot; ${esc(g.time || '--:--')}</span>
+    return `<div class="group" style="--n:${g.list.length}"><div class="ghead"><span class="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l-2 0 2-4M15 21h2l-2-4"/><circle cx="9" cy="14" r=".8"/><circle cx="15" cy="14" r=".8"/></svg>${esc(g.trainNo || 'Train ?')} ${esc(g.trainName)}</span>
+      <span>${esc(g.date)} &middot; ETA ${esc(g.time || '--:--')}</span>
       <span>${g.list.length} parcel${g.list.length > 1 ? 's' : ''}${col ? ' &middot; collect ' + esc(rs(col)) : ''}</span></div>
       <div class="cards">${g.list.map(cardHTML).join('')}</div></div>`;
   }).join('');
@@ -170,22 +185,24 @@ function render(notice) {
 function cardHTML(o) {
   const prev = prevPrint(o);
   const i = orders.indexOf(o);
-  return `<div class="card${prev ? ' dup' : ''}">
-    ${prev ? `<span class="badge warn">Already printed ${esc(dayLabel(dayKey(prev.printedAt)))} at ${esc(clock(prev.printedAt))}</span>` : ''}
-    ${o.missing.length ? `<span class="badge miss">Check: ${esc(o.missing.join(', '))} not found</span>` : ''}
+  return `<div class="card${prev ? ' dup' : o.missing.length ? ' miss' : ''}">
+    <div class="chead"><span class="chip">${esc(o.source)}</span>
+      ${o.collect > 0 ? `<span class="chip cod">COD ${esc(rs(o.collect))}</span>` : '<span class="chip paid">Paid</span>'}
+      ${prev ? `<span class="chip warn">Printed ${esc(dayLabel(dayKey(prev.printedAt)))} ${esc(clock(prev.printedAt))}</span>` : ''}
+      ${o.missing.length ? `<span class="chip miss">Check ${esc(o.missing.join(', '))}</span>` : ''}</div>
     <div class="preview">${labelHTML(o, settings.size)}</div>
-    <div class="row"><button class="primary small" data-act="print" data-i="${i}">Print</button>
+    <div class="row"><button class="primary small" data-act="print" data-i="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print</button>
       <button class="small" data-act="edit" data-i="${i}">Edit</button>
-      <button class="small" data-act="remove" data-i="${i}">Remove</button></div>
+      <button class="small ghost danger" data-act="remove" data-i="${i}">Remove</button></div>
   </div>`;
 }
 
 // ---------- printing ----------
-function printOrders(list, { reprint = false } = {}) {
+async function printOrders(list, { reprint = false } = {}) {
   if (!list.length) return;
   if (!reprint) {
     const dups = list.filter(prevPrint);
-    if (dups.length && !confirm(`${dups.length} of these orders were printed before (${dups.map(o => '#' + o.orderId).join(', ')}).\n\nPrint them again?`)) return;
+    if (dups.length && !(await ask('Already printed', `${dups.length === 1 ? 'This order was' : dups.length + ' of these orders were'} printed before:\n${dups.map(o => '#' + o.orderId + '  ' + o.coach + '/' + o.seat).join('\n')}\n\nPrint again only if the old label was lost.`, 'Print again'))) return;
   }
   const sz = SIZES[settings.size];
   const copies = +settings.copies || 1;
@@ -210,7 +227,10 @@ function printOrders(list, { reprint = false } = {}) {
     store.set('egv_history', history);
     enqueue(recs);
   }
-  setTimeout(() => { window.print(); render(); renderHistory(); }, 50);
+  setTimeout(() => {
+    window.print(); render(); renderHistory();
+    toast(`${list.length} label${list.length > 1 ? 's' : ''} sent to printer${!reprint && sheetOn() ? ' · saving to Sheet' : ''}`);
+  }, 50);
 }
 
 // ---------- history ----------
@@ -305,8 +325,7 @@ $('#settings').addEventListener('submit', e => {
     keepDays: Math.max(10, Math.min(90, parseInt(f.elements.keepDays.value, 10) || 15)), showPhone: f.elements.showPhone.checked,
     sheetUrl: f.elements.sheetUrl.value.trim(), sheetSecret: f.elements.sheetSecret.value.trim() };
   store.set('egv_settings', settings); prune(); loadSettingsForm(); render(); renderHistory(); sync();
-  $('#settings-msg').textContent = 'Saved.';
-  setTimeout(() => $('#settings-msg').textContent = '', 2500);
+  toast('Settings saved');
 });
 
 // ---------- demo data (invented customers) ----------
@@ -386,12 +405,16 @@ document.addEventListener('click', e => {
     case 'btn-read': readInput($('#input').value); $('#input').value = ''; break;
     case 'btn-clear': $('#input').value = ''; break;
     case 'btn-paste':
-      if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(t => { $('#input').value = t; readInput(t); $('#input').value = ''; }).catch(() => $('#input').focus());
-      else $('#input').focus();
+      {
+        const manual = () => { $('#manual').open = true; $('#input').focus(); toast('Long-press in the box and choose Paste, then tap Read orders.'); };
+        if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText()
+          .then(t => { if (!t.trim()) return toast('Nothing copied yet. Copy an order in WhatsApp first.'); readInput(t); }).catch(manual);
+        else manual();
+      }
       break;
     case 'btn-demo': readInput(DEMO); break;
     case 'print-all': printOrders([...orders].sort((a, b) => a.when - b.when)); break;
-    case 'clear-list': if (confirm('Remove all orders from this screen? Printed orders stay in History.')) { orders = []; render(); } break;
+    case 'clear-list': ask('Clear the list?', 'This removes the orders from this screen. Printed orders stay in History.', 'Clear').then(y => { if (y) { orders = []; render(); } }); break;
     case 'print': printOrders([orders[i]]); break;
     case 'edit': openEdit(i); break;
     case 'remove': orders.splice(i, 1); render(); break;

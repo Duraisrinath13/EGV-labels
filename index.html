@@ -3,18 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#7a1f12">
+<meta name="theme-color" content="#8a2b1d">
 <title>EGV Order Labels</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Madurai:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <style id="page-style"></style>
 </head>
 <body>
 <header class="top">
   <div class="brand">
-    <img src="icons/icon-192.png" alt="" width="36" height="36">
+    <img src="icons/icon-192.png" alt="" width="40" height="40">
     <div><b id="brand-name">Erode Ganapathy Vilas</b><span>Order labels &middot; <span id="sync">Sheet: not connected</span></span></div>
   </div>
   <nav class="tabs" role="tablist">
@@ -28,21 +31,43 @@
   <!-- NEW ORDERS -->
   <section id="tab-new" class="tab">
     <div class="paste">
-      <label for="input">Paste orders (one or many), or share them here from WhatsApp</label>
-      <textarea id="input" rows="5" placeholder="Long-press the order in WhatsApp → Copy → paste here"></textarea>
-      <div class="row">
-        <button id="btn-read" class="primary">Read orders</button>
-        <button id="btn-paste">Paste</button>
-        <button id="btn-clear">Clear</button>
-        <span class="grow"></span>
-        <button id="btn-demo" class="link">Try demo orders</button>
+      <div class="paste-top">
+        <div><h2>New orders</h2><p>Copy one or many orders in WhatsApp, then tap Paste. Or share them straight to EGV Labels.</p></div>
+        <button id="btn-paste" class="primary big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>Paste order</button>
       </div>
+      <details id="manual">
+        <summary>Type or paste by hand</summary>
+        <textarea id="input" rows="5" placeholder="Long-press the order in WhatsApp → Copy → paste here"></textarea>
+        <div class="row">
+          <button id="btn-read" class="primary">Read orders</button>
+          <button id="btn-clear" class="ghost">Clear</button>
+        </div>
+      </details>
     </div>
 
     <div id="summary" class="summary" hidden></div>
-    <div id="notice" class="notice" hidden></div>
     <div id="groups"></div>
-    <p id="empty" class="empty">No orders yet. Paste or share an order to see its label.</p>
+    <div id="empty">
+      <div class="hero">
+        <svg viewBox="0 0 260 170" aria-hidden="true">
+          <ellipse cx="130" cy="156" rx="96" ry="9" fill="#ead9c0"/>
+          <path d="M44 62 130 34l86 28v72l-86 28-86-28z" fill="#d9a066"/>
+          <path d="M130 90v72l86-28V62z" fill="#c48a52"/>
+          <path d="M44 62 130 90l86-28-86-28z" fill="#e8b97f"/>
+          <path d="m86 48 86 28v20l-12 4V80L74 52z" fill="#f3d3a4"/>
+          <rect x="62" y="92" width="52" height="40" rx="3" transform="skewY(18) translate(0 -24)" fill="#fff"/>
+          <g transform="skewY(18) translate(0 -24)" fill="#231f1a"><rect x="68" y="98" width="22" height="9" rx="1"/><rect x="94" y="98" width="14" height="9" rx="1"/><rect x="68" y="112" width="40" height="3"/><rect x="68" y="119" width="30" height="3"/><rect x="68" y="125" width="40" height="5" rx="1"/></g>
+          <circle cx="212" cy="30" r="16" fill="#f3b23a"/><path d="m205 30 5 5 9-10" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p>No orders yet. Your labels will appear here, ready to print.</p>
+        <button id="btn-demo" class="ghost">Try with demo orders</button>
+      </div>
+      <div class="steps">
+        <div class="step"><i>1</i><div><b>Copy or share</b><span>Long-press the order in WhatsApp, then Copy, or Share → EGV Labels.</span></div></div>
+        <div class="step"><i>2</i><div><b>Check the label</b><span>Coach, seat, items and amount are filled in. Tap Edit if anything looks wrong.</span></div></div>
+        <div class="step"><i>3</i><div><b>Print and stick</b><span>Tap Print all. Labels come out in delivery order, grouped by train.</span></div></div>
+      </div>
+    </div>
   </section>
 
   <!-- HISTORY -->
@@ -63,6 +88,8 @@
   <!-- SETTINGS -->
   <section id="tab-settings" class="tab" hidden>
     <form id="settings" class="form">
+     <div class="panel">
+      <h3>Labels</h3>
       <label>Restaurant name on label<input name="restaurant" required></label>
       <label>Label size
         <select name="size">
@@ -77,15 +104,18 @@
       </label>
       <label>Keep printed orders for (days)<input name="keepDays" type="number" min="10" max="90"></label>
       <label class="check"><input name="showPhone" type="checkbox"> Print customer phone on label</label>
+      <div class="row"><button type="button" id="btn-test">Test print</button></div>
+     </div>
+     <div class="panel">
       <h3>Google Sheet backup</h3>
       <label>Web app URL (from Apps Script → Deploy)<input name="sheetUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label>
       <label>Secret key (same as SECRET in the script)<input name="sheetSecret" type="password" autocomplete="off"></label>
       <div class="row wrap"><button type="button" id="btn-sheet-test">Test connection</button><button type="button" id="btn-sheet-upload">Send past orders to Sheet</button></div>
       <p id="sheet-msg" class="muted" aria-live="polite"></p>
-      <div class="row"><button class="primary" type="submit">Save settings</button><button type="button" id="btn-test">Test print</button></div>
-      <p id="settings-msg" class="muted" aria-live="polite"></p>
+     </div>
+      <div class="row"><button class="primary big" type="submit">Save settings</button></div>
     </form>
-    <div class="help">
+    <div class="help panel">
       <h3>Printing</h3>
       <p>Install <b>RawBT</b> from the Play Store, pair the Bluetooth printer in RawBT, and turn on RawBT as a print service in Android settings. When you tap Print, choose RawBT as the printer. Before the printer arrives, choose "Save as PDF" to check the labels.</p>
       <h3>Sharing from WhatsApp</h3>
@@ -119,6 +149,14 @@
   </form>
 </dialog>
 
+<dialog id="ask">
+  <form method="dialog">
+    <h3 id="ask-title">Are you sure?</h3>
+    <p id="ask-msg"></p>
+    <div class="row"><button value="no" class="ghost">Cancel</button><button value="yes" class="primary" id="ask-ok">Yes</button></div>
+  </form>
+</dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="print-area" aria-hidden="true"></div>
 
 <script src="parsers.js"></script>
